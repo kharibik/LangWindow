@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**;dist\**;Installers\**;docs\**;licenses\**</DefaultItemExcludes>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>false</PublishTrimmed>
+    <WindowsAppSDKDeploymentManagerInitialize>false</WindowsAppSDKDeploymentManagerInitialize>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\LangWindow.ico</ApplicationIcon>
+    <RootNamespace>LangWindow</RootNamespace>
+    <AssemblyName>LangWindow.Native</AssemblyName>
+    <Version>2.0.3</Version>
+    <Copyright>Copyright © 2026 LangWindow contributors</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <WinUIRoot>$(NuGetPackageRoot)\microsoft.windowsappsdk.winui\2.7.2</WinUIRoot>
+  </PropertyGroup>
+  <!-- Берём штатную проекцию WinUI отдельно, без транзитивного пакета браузера. -->
+  <Import Project="$(WinUIRoot)\build\Microsoft.WindowsAppSDK.WinUI.props" Condition="Exists('$(WinUIRoot)\build\Microsoft.WindowsAppSDK.WinUI.props')" />
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" PrivateAssets="all" />
+    <PackageDownload Include="Microsoft.WindowsAppSDK.WinUI" Version="[2.7.2]" />
+    <Reference Include="Microsoft.WinUI" HintPath="$(WinUIRoot)\lib\net6.0-windows10.0.17763.0\Microsoft.WinUI.dll" Private="true" />
+    <Content Include="Assets\LangWindow.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Remove="tests\**\*.cs" />
+    <Compile Include="tests\InterfaceChecks.cs" Condition="'$(InterfaceTest)'=='true'"/>
+  </ItemGroup>
+  <PropertyGroup Condition="'$(InterfaceTest)'=='true'">
+    <DefineConstants>$(DefineConstants);INTERFACE_TEST</DefineConstants>
+  </PropertyGroup>
+</Project>

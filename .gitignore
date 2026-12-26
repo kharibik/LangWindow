@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+.vs/
+dist/
+*.user
+*.ini
+*.bak
+*.tmp
+*.log
+artifacts/

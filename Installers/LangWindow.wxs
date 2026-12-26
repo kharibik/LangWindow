@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Язык окон" Manufacturer="LangWindow" Version="$(var.Version)" Language="1049" Codepage="1251"
+           ProductCode="$(var.Product)" UpgradeCode="4FF5C501-B006-441D-A0DC-FE044B7C9918"
+           InstallerVersion="500" Scope="perUser" Compressed="yes">
+    <SummaryInformation Description="Язык окон для Windows x64" Manufacturer="LangWindow" Codepage="1251"/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="Уже установлена более новая версия приложения «Язык окон»."/>
+    <Icon Id="AppIcon" SourceFile="Assets\LangWindow.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="AppIcon"/>
+    <Property Id="ARPNOMODIFY" Value="1"/>
+    <Property Id="OSBUILD">
+      <RegistrySearch Id="OsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Bitness="always64"/>
+    </Property>
+    <Launch Condition="Installed OR (VersionNT64 AND OSBUILD &gt;= 17763)" Message="Требуется Windows 10 версии 1809 или новее, x64."/>
+    <Property Id="LW_PREVIOUS" Secure="yes">
+      <RegistrySearch Id="Previous" Root="HKCU" Key="Software\LangWindow\Installation" Name="Version" Type="raw" Bitness="always64"/>
+    </Property>
+    <Property Id="LW_PRIORICON">
+      <RegistrySearch Id="OldIcon" Root="HKCU" Key="Software\LangWindow\Installation" Name="Desktop" Type="raw" Bitness="always64"/>
+    </Property>
+    <Property Id="LW_DESKTOP" Secure="yes"/>
+    <Property Id="LW_ACCEPTTERMS" Secure="yes"/>
+    <SetProperty Id="LW_DESKTOP" Value="1" After="AppSearch" Sequence="both" Condition="LW_PRIORICON AND NOT LW_DESKTOP AND NOT LW_EXPLICIT"/>
+    <Property Id="LW_EXPLICIT" Secure="yes"/>
+    <Property Id="LW_PROMPT" Value="Приложение установится для текущего пользователя. Ярлык появится в меню «Пуск»."/>
+    <SetProperty Id="LW_PROMPT" Value="Уже установлена версия [LW_PREVIOUS]. Будет обновлена существующая копия. Настройки сохранятся." After="AppSearch" Sequence="ui" Condition="LW_PREVIOUS"/>
+    <Launch Condition="NOT Installed OR REMOVE OR REINSTALL OR UPGRADINGPRODUCTCODE" Message="Эта версия уже установлена. Запустите «Язык окон» из меню «Пуск»."/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="LangWindow"/>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <StandardDirectory Id="DesktopFolder"/>
+    <Component Id="Registration" Directory="INSTALLFOLDER" Guid="DAFEC5A4-C289-472A-9DF3-5EE5453AD12B">
+      <RegistryValue Root="HKCU" Key="Software\LangWindow\Installation" Name="Version" Value="[ProductVersion]" Type="string" KeyPath="yes"/>
+      <RegistryValue Root="HKCU" Key="Software\LangWindow\Installation" Name="Path" Value="[INSTALLFOLDER]" Type="string"/>
+      <Shortcut Id="LaunchMenu" Name="Язык окон" Directory="ProgramMenuFolder" Icon="AppIcon" Target="[INSTALLFOLDER]LangWindow.Native.exe" WorkingDirectory="INSTALLFOLDER"/>
+      <RemoveFolder Id="RemoveAppDir" Directory="INSTALLFOLDER" On="uninstall"/>
+    </Component>
+    <Component Id="DesktopLink" Directory="INSTALLFOLDER" Guid="76F0A41B-0A52-43D6-8C18-C78278D42D47" Condition="LW_DESKTOP = 1">
+      <RegistryValue Root="HKCU" Key="Software\LangWindow\Installation" Name="Desktop" Value="1" Type="string" KeyPath="yes"/>
+      <Shortcut Id="LaunchDesktop" Name="Язык окон" Directory="DesktopFolder" Icon="AppIcon" Target="[INSTALLFOLDER]LangWindow.Native.exe" WorkingDirectory="INSTALLFOLDER"/>
+    </Component>
+    <Feature Id="Application" Title="Язык окон" Level="1">
+      <ComponentGroupRef Id="AppPayload"/>
+      <ComponentRef Id="Registration"/>
+      <ComponentRef Id="DesktopLink"/>
+    </Feature>
+    <CustomAction Id="ClearStartup" FileRef="LangWindowBinary" ExeCommand="--remove-own-startup" Execute="immediate" Return="ignore"/>
+    <!-- Проверяем и при /qn до начала транзакции и удаления прежней версии. -->
+    <CustomAction Id="RequireThirdPartyTerms" Error="Нужно принять условия сторонних компонентов. Для тихой установки после ознакомления укажите LW_ACCEPTTERMS=1."/>
+    <InstallExecuteSequence>
+      <Custom Action="RequireThirdPartyTerms" Before="InstallInitialize" Condition="NOT Installed AND NOT (LW_ACCEPTTERMS = &quot;1&quot;)"/>
+      <Custom Action="ClearStartup" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE"/>
+    </InstallExecuteSequence>
+    <UI>
+      <TextStyle Id="Normal" FaceName="Segoe UI" Size="9"/>
+      <TextStyle Id="Header" FaceName="Segoe UI" Size="13" Bold="yes"/>
+      <Property Id="DefaultUIFont" Value="Normal"/>
+      <Dialog Id="ThirdPartyTerms" Width="400" Height="308" Title="[ProductName] — Условия">
+        <Control Id="Heading" Type="Text" X="14" Y="10" Width="372" Height="21" Text="{\Header}Условия сторонних компонентов"/>
+        <Control Id="Scope" Type="Text" X="14" Y="34" Width="372" Height="21" Text="Права на собственный код приложения по 0BSD сохраняются."/>
+        <Control Id="Terms" Type="ScrollableText" X="14" Y="56" Width="372" Height="176" Sunken="yes" TabSkip="no">
+          <Text SourceFile="$(var.TermsRtf)"/>
+        </Control>
+        <Control Id="Accept" Type="CheckBox" X="14" Y="239" Width="372" Height="21" Property="LW_ACCEPTTERMS" CheckBoxValue="1" Text="Я принимаю условия сторонних компонентов"/>
+        <Control Id="Next" Type="PushButton" X="190" Y="272" Width="94" Height="24" Text="Далее" Default="yes"
+                 Disabled="yes" EnableCondition="LW_ACCEPTTERMS = &quot;1&quot;" DisableCondition="NOT (LW_ACCEPTTERMS = &quot;1&quot;)">
+          <Publish Event="EndDialog" Value="Return" Condition="LW_ACCEPTTERMS = &quot;1&quot;"/>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="292" Y="272" Width="94" Height="24" Text="Отмена" Cancel="yes">
+          <Publish Event="EndDialog" Value="Exit"/>
+        </Control>
+      </Dialog>
+      <Dialog Id="Setup" Width="340" Height="155" Title="[ProductName]">
+        <Control Id="AppTitle" Type="Text" X="16" Y="12" Width="308" Height="24" Text="{\Header}Язык окон  [ProductVersion]"/>
+        <Control Id="Notice" Type="Text" X="16" Y="43" Width="308" Height="38" Text="[LW_PROMPT]"/>
+        <Control Id="Desktop" Type="CheckBox" X="16" Y="84" Width="300" Height="18" Property="LW_DESKTOP" CheckBoxValue="1" Text="Создать ярлык на рабочем столе"/>
+        <Control Id="Go" Type="PushButton" X="134" Y="120" Width="108" Height="22" Text="Установить" Default="yes">
+          <Publish Event="EndDialog" Value="Return"/>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="248" Y="120" Width="76" Height="22" Text="Отмена" Cancel="yes">
+          <Publish Event="EndDialog" Value="Exit"/>
+        </Control>
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="ThirdPartyTerms" Sequence="1280" Condition="NOT Installed"/>
+        <Show Dialog="Setup" Sequence="1290" Condition="NOT Installed"/>
+      </InstallUISequence>
+    </UI>
+  </Package>
+</Wix>
