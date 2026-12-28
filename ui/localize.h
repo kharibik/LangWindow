@@ -1,0 +1,67 @@
+// Обновление на месте сохраняет фильтр, текущий раздел, отмеченные строки и данные.
+void localize(){
+    Guard guard(syncing);
+    setLanguage(cfg.ui);
+    window.Title(tr(L"Язык окон"));
+    root.Language(english?L"en-US":L"ru-RU");
+    if(registered)tray(NIM_MODIFY);
+    get<TextBlock>(L"AppName").Text(tr(L"Язык окон"));
+    get<TextBlock>(L"AppsLabel").Text(tr(L"Приложения"));
+    get<TextBlock>(L"RulesLabel").Text(tr(L"Мои правила"));
+    get<TextBlock>(L"SettingsLabel").Text(tr(L"Настройки"));
+    get<TextBlock>(L"TrayLabel").Text(tr(L"Свернуть в трей"));
+    Automation::AutomationProperties::SetName(get<Button>(L"RefreshButton"),tr(L"Обновить список"));
+    ToolTipService::SetToolTip(get<Button>(L"RefreshButton"),box_value(hstring(tr(L"Обновить список"))));
+    ToolTipService::SetToolTip(get<Button>(L"AddExe"),box_value(hstring(tr(L"Добавить exe вручную"))));
+    get<TextBlock>(L"AddLabel").Text(tr(L"Добавить EXE"));
+    get<TextBox>(L"Search").PlaceholderText(tr(L"Поиск по названию или EXE"));
+    Automation::AutomationProperties::SetName(get<TextBox>(L"Search"),tr(L"Поиск приложений"));
+    Automation::AutomationProperties::SetName(get<ComboBox>(L"Filter"),tr(L"Фильтр приложений"));
+    Automation::AutomationProperties::SetName(get<CheckBox>(L"AllBox"),tr(L"Выбрать все видимые"));
+    get<Button>(L"SortTitle").Content(box_value(hstring(tr(L"Приложение"))));
+    get<Button>(L"SortState").Content(box_value(hstring(tr(L"Состояние"))));
+    get<Button>(L"SortLanguage").Content(box_value(hstring(tr(L"Раскладка"))));
+    get<Button>(L"AllButton").Content(box_value(hstring(tr(L"Выбрать все"))));
+    get<Button>(L"ClearButton").Content(box_value(hstring(tr(L"Снять отметки"))));
+    get<TextBlock>(L"DefaultLabel").Text(tr(L"Язык по умолчанию"));
+    get<TextBlock>(L"DefaultInfo").Text(tr(L"Для программ без своего правила"));
+    Automation::AutomationProperties::SetName(get<ComboBox>(L"General"),tr(L"Язык по умолчанию"));
+    get<Button>(L"ApplyEN").Content(box_value(hstring(tr(L"EN · Английский"))));
+    get<Button>(L"ApplyRU").Content(box_value(hstring(tr(L"RU · Русский"))));
+    get<Button>(L"ApplyKEEP").Content(box_value(hstring(tr(L"Не менять"))));
+    get<Button>(L"Apply").Content(box_value(hstring(tr(L"Сбросить правило"))));
+    get<TextBlock>(L"AppearanceLabel").Text(tr(L"Оформление"));
+    get<TextBlock>(L"LanguageLabel").Text(tr(L"Язык интерфейса"));
+    Automation::AutomationProperties::SetName(get<ComboBox>(L"LanguagePicker"),tr(L"Язык интерфейса"));
+    get<TextBlock>(L"ThemeLabel").Text(tr(L"Тема приложения"));
+    Automation::AutomationProperties::SetName(get<ComboBox>(L"ThemePicker"),tr(L"Тема приложения"));
+    get<TextBlock>(L"MotionLabel").Text(tr(L"Анимации"));
+    get<TextBlock>(L"MotionHint").Text(tr(L"Эффекты отключены в Windows"));
+    Automation::AutomationProperties::SetName(get<ComboBox>(L"MotionPicker"),tr(L"Анимации"));
+    get<TextBlock>(L"SwitchingLabel").Text(tr(L"Переключение языка"));
+    get<TextBlock>(L"PrefDefault").Text(tr(L"Язык по умолчанию"));
+    get<TextBlock>(L"PrefDefaultInfo").Text(tr(L"Для приложений без своего правила"));
+    Automation::AutomationProperties::SetName(get<ComboBox>(L"GeneralSettings"),tr(L"Язык по умолчанию"));
+    get<TextBlock>(L"StartupLabel").Text(tr(L"Запускать вместе с Windows"));
+    get<ToggleSwitch>(L"AutoStart").OnContent(box_value(hstring(tr(L"Вкл."))));
+    get<ToggleSwitch>(L"AutoStart").OffContent(box_value(hstring(tr(L"Выкл."))));
+    get<TextBlock>(L"DataLabel").Text(tr(L"Правила и данные"));
+    get<TextBlock>(L"StorageLabel").Text(tr(L"Настройки хранятся на этом компьютере"));
+    get<Button>(L"Import").Content(box_value(hstring(tr(L"Импортировать INI"))));
+    get<TextBlock>(L"BehaviorInfo").Text(tr(L"Программа меняет язык один раз при переходе в другое приложение. Переключённая вручную раскладка сохраняется, пока вы в нём работаете."));
+    get<TextBlock>(L"Heading").Text(page==0?tr(L"Приложения"):page==1?tr(L"Мои правила"):tr(L"Настройки"));
+    auto scope=std::max(0,filter.SelectedIndex());
+    auto choices=[](ComboBox box,std::initializer_list<wchar_t const*> opts,int current){
+        box.Items().Clear();
+        for(auto item:opts)box.Items().Append(box_value(hstring(tr(item))));
+        box.SelectedIndex(current);
+    };
+    choices(filter,{L"Все приложения",L"Открытые окна",L"Все запущенные",L"Установленные",L"Мои правила",L"Добавлены вручную"},scope);
+    for(auto name:{L"General",L"GeneralSettings"})
+        choices(get<ComboBox>(name),{L"Не менять",L"EN  ·  Английский",L"RU  ·  Русский"},indexOf(cfg.general,languages));
+    choices(get<ComboBox>(L"ThemePicker"),{L"Как в системе",L"Светлая",L"Тёмная"},indexOf(cfg.theme,themes));
+    choices(get<ComboBox>(L"MotionPicker"),{L"Максимум",L"Обычные",L"Выключены"},system.AnimationsEnabled()?indexOf(cfg.motion,motions):2);
+    choices(get<ComboBox>(L"LanguagePicker"),{L"Как в системе",L"Русский",L"English"},indexOf(cfg.ui,uiLanguages));
+    sync();
+    if(ready)render();
+}

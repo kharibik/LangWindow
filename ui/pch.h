@@ -1,0 +1,89 @@
+#pragma once
+#define WINRT_NO_SOURCE_LOCATION
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <shellapi.h>
+#include <commctrl.h>
+#include <commdlg.h>
+#include <dwmapi.h>
+#include <shlobj.h>
+#include <tlhelp32.h>
+#undef GetCurrentTime
+#undef GetObject
+#undef GetClassName
+#undef GetMessage
+#undef CreateWindow
+#undef LoadImage
+#include <winrt/base.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.Graphics.h>
+#include <winrt/Windows.UI.h>
+#include <winrt/Windows.UI.Text.h>
+#include <winrt/Windows.UI.ViewManagement.h>
+#include <winrt/Windows.Data.Xml.Dom.h>
+#include <winrt/Windows.Storage.h>
+#include <winrt/Windows.Storage.Streams.h>
+#include <winrt/Windows.Graphics.Imaging.h>
+#include <winrt/Microsoft.UI.h>
+#include <winrt/Microsoft.UI.Dispatching.h>
+#include <winrt/Microsoft.UI.Windowing.h>
+#include <winrt/Microsoft.UI.Xaml.h>
+#include <winrt/Microsoft.UI.Xaml.Media.h>
+#include <winrt/Microsoft.UI.Xaml.Media.Imaging.h>
+#include <winrt/Microsoft.UI.Xaml.Media.Animation.h>
+#include <winrt/Microsoft.UI.Xaml.Markup.h>
+#include <winrt/Microsoft.UI.Xaml.Controls.h>
+#include <winrt/Microsoft.UI.Xaml.Controls.Primitives.h>
+#include <winrt/Microsoft.UI.Xaml.Input.h>
+#include <winrt/Microsoft.UI.Xaml.Automation.h>
+#include <winrt/Microsoft.UI.Xaml.Shapes.h>
+#include <winrt/Microsoft.UI.Xaml.XamlTypeInfo.h>
+#include <winrt/Microsoft.UI.Xaml.Hosting.h>
+#include <winrt/Microsoft.UI.Composition.h>
+#include <winrt/Windows.Foundation.Numerics.h>
+#include <winrt/Windows.System.h>
+#include <algorithm>
+#include <vector>
+#include <array>
+#include <map>
+#include <set>
+#include <memory>
+#include <fstream>
+#include <thread>
+#include <filesystem>
+#include <string>
+#include <functional>
+#include <chrono>
+#include <optional>
+#include <stdexcept>
+namespace fs = std::filesystem;
+using namespace winrt;
+namespace wf = winrt::Windows::Foundation;
+namespace ux = winrt::Microsoft::UI::Xaml;
+namespace ctl = ux::Controls;
+namespace wui = winrt::Microsoft::UI;
+using namespace ux;
+using namespace ctl;
+using std::wstring;
+using std::vector;
+#include <winrt/Microsoft.UI.Composition.Interactions.h>
+#include <winrt/Microsoft.UI.Composition.SystemBackdrops.h>
+#include <winrt/Microsoft.UI.Input.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.Storage.Pickers.h>
+#include <winrt/Windows.ApplicationModel.DataTransfer.h>
+#include <winrt/Microsoft.UI.Xaml.Controls.Primitives.h>
+#include <winrt/Windows.UI.Input.h>
+#include <winrt/Windows.UI.Core.h>
+#include <winrt/Windows.System.h>
+#include <mutex>
+#include <atomic>
+#include <utility>
+#include <algorithm>
+#include <optional>
+#include <sstream>
+#include <numeric>
+#include <cmath>
+#include <iostream>

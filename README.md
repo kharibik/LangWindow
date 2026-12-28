@@ -1,71 +1,55 @@
-# Язык окон 2.0.3 · Windows 10 и 11 x64
+<img src="Assets/LangWindow.png" width="104" alt="LangWindow">
 
-Нативное приложение C# и WinUI 3. При переходе между программами выбирает английскую или русскую раскладку. После перехода вы можете менять язык вручную. Набор текста не читается и не сохраняется. Клавиатурных перехватчиков, сетевого клиента, телеметрии и автоматического обновления в приложении нет.
+# LangWindow · Язык окон
 
-![Список приложений с тестовыми правилами](docs/preview/Applications.png)
+[Русский](#ru) · [English](#en) · [Releases](https://github.com/kharibik/LangWindow/releases) · [C# 2.0.3](https://github.com/kharibik/LangWindow/tree/legacy/csharp)
 
-[Светлая тема](docs/preview/Light.png) · [Тёмная тема](docs/preview/Dark.png) · [Групповой выбор](docs/preview/Selected.png) · [Правила](docs/preview/Rules.png) · [Настройки](docs/preview/Preferences.png)
+<a id="ru"></a>
+## Русский
 
-## Первый запуск
+Перешли из редактора кода в Telegram и начали писать в английской раскладке? LangWindow выбирает язык ввода при переходе в другое приложение. Если вы вручную переключили раскладку, программа оставит её в покое до следующего перехода.
 
-1. Если работает прежний «Язык окон», отключите его автозапуск, если он включён, и выберите «Выход» в его трее.
-2. Скачайте в разделе Releases один установщик для x64. Можно выбрать мастер `LangWindow-Setup-x64.exe` или пакет `LangWindow-Setup-x64.msi`. EXE содержит этот же MSI, оба обновляют одну копию. Ознакомьтесь с [условиями сторонних компонентов](licenses/Third-Party-Terms.ru.txt) и примите их, если согласны, или отмените установку. Оба файла без издательской подписи. Контрольные суммы приведены в [отчёте](docs/Release.md).
-3. Откройте «Язык окон» из меню «Пуск». Установка предназначена для текущей учётной записи, права администратора и отдельная установка .NET, AutoHotkey или Windows App SDK не требуются. Папка программы — %LOCALAPPDATA%\Programs\LangWindow.
-4. Чтобы перенести прежние назначения, откройте «Настройки» → «Импортировать INI» и укажите LangWindow.ini рядом со старой версией. Подтвердите замену. Исходный файл останется прежним. Настройки оформления новой версии при импорте сохранятся.
-5. Если нужного языка нет, добавьте его клавиатуру в «Параметры» → «Время и язык» и проверьте список сочетанием Win + Пробел.
+**[Скачать для Windows 10 и 11 x64](https://github.com/kharibik/LangWindow/releases/latest)** · Windows 10 версии 1809 или новее.
 
-## Как пользоваться
+1. Если работает предыдущая версия, выберите «Выход» в трее. Сохраните копию `%LOCALAPPDATA%\Programs\LangWindow\LangWindow.ini`.
+2. Установите один пакет из релиза. EXE и MSI используют одну установку для текущего пользователя. При обновлении с 2.0.3 путь к INI сохраняется. Установщики не подписаны, контрольные суммы приведены в SHA256SUMS.txt.
+3. Откройте LangWindow через «Пуск». При первом открытии можно выбрать автонастройку. Она предложит русский для известных браузеров и мессенджеров, английский для редакторов кода, терминалов и игр. Выбор «Да» добавляет отсутствующие правила. «Нет» сохраняет текущую конфигурацию.
+4. В «Приложениях» найдите программу или добавьте EXE. Назначьте EN, RU или «Не менять». Можно отметить несколько строк и применить правило сразу ко всем. Язык по умолчанию действует на программы без правила. «Мои правила» показывает исключения.
+5. В **Настройки → Язык интерфейса** выберите «Русский», «English» или «Как в системе». Изменения видны сразу. Выбор языка меню независим от раскладки клавиатуры.
 
-- Выбирайте язык в строке или отметьте несколько строк и воспользуйтесь нижней панелью. «Выбрать все» добавляет видимые строки. Скрытые при поиске отметки тоже входят в массовое действие. «Снять отметки» очищает весь выбор.
-- «Не менять» оставляет ручное управление. «Сбросить правило» возвращает язык по умолчанию. «Мои правила» показывает только явные назначения.
-- При необходимости нажмите «Добавить EXE». Программы с одинаковым именем EXE используют одно правило. Вкладки одного Windows Terminal также имеют общее правило. Не все приложения, игры, консоли и повышенные окна принимают запросы Windows.
-- В разделе «Настройки» можно выбрать системную, светлую или тёмную тему, режим анимаций и автозапуск. При отключённых анимациях Windows эффекты блокируются. В режиме высокой контрастности приоритет у системной темы. На сенсорном экране доступно горизонтальное перелистывание разделов по заголовку.
-- Escape и закрытие скрывают окно в трей. Двойной щелчок открывает его снова. Правая кнопка открывает меню с паузой, автозапуском и выходом.
-- Настройки сохраняются рядом с новым EXE в LangWindow.ini. При замене последняя предыдущая версия копируется в LangWindow.ini.bak. Для восстановления закройте программу и скопируйте .bak вместо .ini, предварительно сохранив текущий файл в другом месте.
-- Перед обновлением или удалением выберите «Выход» в трее. Новая версия любого из двух установщиков обновляет ту же программу. Удаление выполняется через список установленных приложений Windows. Пользовательские INI и резервные копии остаются на диске.
+Закрытие окна скрывает его в трей. Там доступны пауза, автозапуск, настройки и выход. Для переключения нужны установленные раскладки. Окна с повышенными правами, защищённые приложения, общие хосты консолей и некоторые приложения Store могут не принимать переключение. Правила различают имена EXE, а не сайты или вкладки.
 
-## Лицензия и границы разрешения
+<a id="en"></a>
+## English
 
-Собственный код проекта, разметка XAML, сценарии сборки и установки, тесты, авторская документация и оригинальная часть значка доступны по [Zero-Clause BSD (0BSD)](LICENSE). Можно использовать их для любых целей, изменять, продавать и распространять без обязанности указывать автора или раскрывать исходный код. Программа предоставляется без гарантий.
+LangWindow sets your keyboard layout when you switch apps. Use English in your code editor and Russian in a messenger. If you switch manually while typing, your choice stays in effect until you change apps.
 
-Лицензии сторонних библиотек, права на товарные знаки и логотипы, значки установленных программ и системные шрифты сохраняются у их правообладателей. Значок проекта содержит растровую букву «Я». Файл шрифта не поставляется. На снимках используются вымышленные приложения. Готовые бинарники включают сторонние компоненты со [своими условиями и уведомлениями](THIRD-PARTY-NOTICES.md). Их принятие при установке не меняет прав на собственные исходники по 0BSD.
+**[Download for Windows 10 and 11 x64](https://github.com/kharibik/LangWindow/releases/latest)** · Requires Windows 10 version 1809 or later.
 
-## Тихая установка
+1. Exit the previous copy from the tray and back up `%LOCALAPPDATA%\Programs\LangWindow\LangWindow.ini`. Run one installer. The EXE and MSI share the same per-user installation. The setup files are unsigned. The release includes SHA256SUMS.txt.
+2. Launch LangWindow from Start. Optional first-run setup adds Russian for recognized messaging apps and browsers, English for code editors, terminals and games. Your existing rules always win. Choose **No** to leave them unchanged.
+3. Search **Apps** or choose **Add EXE**. Assign EN, RU or **Keep current**. Select multiple apps to edit them together. Set a default layout for apps without rules. Review exceptions in **My rules**.
+4. Choose **Settings → Display language → English**. In Russian, select **Настройки → Язык интерфейса → English**. The system option selects Russian for a Russian Windows UI and English otherwise.
 
-Предварительно прочитайте [условия](licenses/Third-Party-Terms.ru.txt) и [документы поставщиков](THIRD-PARTY-NOTICES.md). Запускайте одну из следующих команд только при согласии и наличии полномочий. Значение `1` подтверждает принятие для данной установки или обновления. В организации до развёртывания обеспечьте согласие пользователей и распространителей с соответствующими условиями. Не задавайте параметр от их имени без полномочий. Команды приведены для командной строки Windows в папке с установщиком.
+Closing the window hides it in the tray. Both keyboard layouts must be installed to use both. Elevated windows, protected applications, shared console hosts and some Store apps may limit switching. Rules match executable names, not individual websites or tabs.
 
-```bat
-LangWindow-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ACCEPTTERMS=1
-```
+## Privacy and implementation
 
-```bat
-msiexec.exe /i "LangWindow-Setup-x64.msi" /qn /norestart LW_ACCEPTTERMS=1
-```
+LangWindow runs locally without keystroke capture, telemetry or network access. Windows foreground events trigger the Rust engine. The UI uses C++/WinRT and WinUI 3. No browser engine or .NET runtime is included. Settings are stored beside the executable. LangWindow writes a backup before replacing an existing INI. The separate `LangWindow.first-run` file records the first-run choice.
 
-Без подтверждения тихая установка и обновление прерываются. В интерактивном режиме выберите принятие на странице условий или нажмите «Отмена». Перед обновлением выйдите из приложения через трей. Удаление через параметры Windows не требует повторного принятия. Установщик оставляет `LangWindow.ini` и его резервную копию в папке пользователя. Код Windows Installer 3010 означает, что операция выполнена и требуется перезагрузка.
+## Deployment
 
-## Разработка и сборка
-
-В проекте зафиксированы .NET SDK 10.0.405, Windows App SDK 2.7.2 и Windows SDK BuildTools 10.0.26100.9457. Нужна Windows x64. Для чистого компьютера используйте [SDK .NET](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), [WiX 5.0.2](https://www.nuget.org/packages/wix/5.0.2), [Inno Setup 6.7.4](https://github.com/jrsoftware/issrc/releases/tag/is-6_7_4) с русским языковым файлом и компоненты Visual Studio C++ Redist x64. Нужен набор `VC\Redist\MSVC\14.44.35112\x64\Microsoft.VC143.CRT` с файлами 14.44.35211.0 из лицензированной Visual Studio 2022. Для автономной установки без повышения прав сценарий размещает проверенные DLL рядом с приложением. Допустимость этого способа зависит от условий Visual Studio и [списка REDIST](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution#visual-c-runtime-files). При обновлении зависимостей пересмотрите [условия поставщиков](THIRD-PARTY-NOTICES.md) и контрольные суммы в `Installers/distribution.json`. Установить WiX с доступным .NET 10 можно командой `dotnet tool install --global wix --version 5.0.2 --allow-roll-forward`.
-
-Выполните в PowerShell из папки проекта.
+Read the [third-party conditions](licenses/Third-Party-Terms.ru.txt) and [Microsoft license](licenses/WindowsAppSDK-2.7.2-LICENSE.txt) before deployment. Only if you accept those terms, use **one** of these silent installation commands. Uninstalling via Windows leaves your INI in place.
 
 ```powershell
-.\build.ps1
+.\LangWindow-Setup-x64.exe /VERYSILENT /NORESTART /ACCEPTTERMS=1
+msiexec.exe /i LangWindow-Setup-x64.msi /qn /norestart LW_ACCEPTTERMS=1
 ```
 
-Если локальные сценарии отключены стандартной политикой Windows PowerShell, сначала проверьте исходники. Для доверенной локальной копии можно задать политику только для одного процесса командой `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\build.ps1`. Соблюдайте действующие правила вашей организации.
+## Source and licenses
 
-Сценарий восстанавливает пакеты с nuget.org, публикует unpackaged self-contained win-x64, проверяет содержимое, создаёт оба установщика в dist. Параметры -WixPath и -IsccPath принимают полные пути к EXE компиляторов, -CrtPath принимает каталог Microsoft.VC143.CRT. Для выпуска обновления используйте новый номер, например `.\build.ps1 -Version 2.0.4`. Не используйте тот же номер для другого содержимого.
+[Visual Studio build](docs/Build.md) · [Feature inventory](docs/Inventory.md) · [Tests and limitations](docs/Verification.md) · [Previous C# release](https://github.com/kharibik/LangWindow/releases/tag/v2.0.3)
 
-Визуальные компоненты WinUI подключены через отдельную загрузку штатной проекции и задач разметки. Транзитивного пакета Microsoft.Web.WebView2 нет. Сборка исключает ресурс карты и удаляет из манифеста приложения неиспользуемые регистрации WebView2, которые SDK добавляет по умолчанию. Оригинальные файлы WinUI остаются нетронутыми. Приложение использует XAML и Windows Composition.
+Собственный код LangWindow распространяется по [0BSD](LICENSE). Сторонние компоненты сохраняют свои лицензии. Условия 0BSD не распространяются на логотипы, товарные знаки и системные шрифты.
 
-Оба установщика создаются из одной публикации. Сценарий проверяет версии и хеши DLL, комплектность лицензий до генерации WiX, условия установки и совпадение вложенного MSI. При смене версий обновите документы, таблицу хешей и тесты. Для повторной проверки готовых файлов выполните `.\tests\Verify-Installers.ps1` в PowerShell. Эта команда не устанавливает приложение.
-
-## Проверки
-
-- [Сверка с исходными 62 функциями](docs/Parity.md)
-- [Сравнение обработчиков и ограничения прототипа](docs/Stage2.md)
-- [Отчёт по выпуску 2.0.3](docs/Release.md)
-
-Команда `dotnet run --project tests/Probe.csproj -c Release -- --verify "$env:TEMP\LangWindowChecks"` запускает тесты правил и каталога. Для проверки интерфейса задайте LANGWINDOW_PREVIEW как путь к существующей временной папке и выполните `dotnet build LangWindow.csproj -c Release -p:InterfaceTest=true`. Запустите тестовый EXE из каталога сборки. Снимки и журнал сохранятся в папку из переменной окружения. Тест использует отдельный мьютекс и тестовые правила без запуска переключателя. После теста вернитесь к обычной сборке. Для аудита опубликованной папки используйте `.\tests\Verify-Release.ps1 -Published <путь>` с необязательным параметром -ProcessIdToCheck.
+Original LangWindow code is available under [0BSD](LICENSE). Third-party libraries, logos, trademarks and system fonts are excluded. See [Third-party notices](THIRD-PARTY-NOTICES.md).

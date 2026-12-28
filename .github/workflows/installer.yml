@@ -1,0 +1,71 @@
+name: Build EXE for a verified draft MSI
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: Numeric ID of the draft release
+        required: true
+      sha256:
+        description: SHA-256 of LangWindow-Setup-x64.msi
+        required: true
+permissions:
+  contents: write
+jobs:
+  wrapper:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      RELEASE_ID: ${{ inputs.release_id }}
+      MSI_HASH: ${{ inputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the draft installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if($env:RELEASE_ID -notmatch '^\d+$' -or $env:MSI_HASH -notmatch '^[A-Fa-f0-9]{64}$'){throw 'Invalid inputs'}
+          $headers=@{Authorization="Bearer $env:GH_TOKEN"}
+          $url="https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID"
+          $release=Invoke-RestMethod $url -Headers $headers
+          if(!$release.draft -or $release.tag_name -ne 'v3.0.0'){throw 'Expected the v3.0.0 draft'}
+          $asset=$release.assets | Where-Object name -eq 'LangWindow-Setup-x64.msi'
+          if(!$asset -or $asset.digest -ne "sha256:$env:MSI_HASH"){throw 'Draft asset mismatch'}
+          $headers.Accept='application/octet-stream'
+          New-Item -ItemType Directory dist | Out-Null
+          $path='dist\LangWindow-Setup-x64.msi'
+          Invoke-WebRequest $asset.url -Headers $headers -OutFile $path
+          if((Get-FileHash $path).Hash -ne $env:MSI_HASH){throw 'MSI checksum mismatch'}
+      - name: Build and verify the Inno Setup wrapper on the disposable runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $installer="$env:RUNNER_TEMP\innosetup-6.7.4.exe"
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $installer
+          if((Get-FileHash $installer).Hash -ne 'A549929319F9120716677C685535CA4671E4B937B5FDC87E2585F32D8EB30E8C'){throw 'Compiler checksum mismatch'}
+          $folder="$env:RUNNER_TEMP\Inno674"
+          $proc=Start-Process -FilePath $installer -WindowStyle Hidden -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /NOICONS /DIR=""$folder"""
+          if($proc.ExitCode -ne 0){throw 'Compiler setup failed'}
+          . .\Installers\Terms.ps1
+          $terms="$pwd\dist\ThirdPartyTerms.rtf"
+          Write-TermsRtf "$pwd\licenses" $terms
+          & "$folder\ISCC.exe" /Q /DReleaseVersion=3.0.0 "/DDistPath=$pwd\dist" "/DMsiPath=$pwd\dist\LangWindow-Setup-x64.msi" "/DTermsRtf=$terms" 'Installers\LangWindow.iss'
+          if($LASTEXITCODE){throw 'Inno Setup compilation failed'}
+          .\tests\Verify-Installers.ps1
+          Get-FileHash dist\LangWindow-Setup-x64.exe
+      - name: Attach the checked EXE to the same draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $headers=@{Authorization="Bearer $env:GH_TOKEN"}
+          $release=Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID" -Headers $headers
+          if(!$release.draft -or $release.tag_name -ne 'v3.0.0'){throw 'Draft changed'}
+          $url="https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID/assets?name=LangWindow-Setup-x64.exe"
+          $asset=Invoke-RestMethod $url -Headers $headers -Method Post -ContentType 'application/octet-stream' -InFile dist\LangWindow-Setup-x64.exe
+          Write-Host $asset.digest

@@ -1,143 +1,153 @@
-﻿#requires -Version 5.1
-[CmdletBinding()]
-param(
-    [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')][string]$Version = '2.0.3',
-    [string]$WixPath, [string]$IsccPath, [string]$CrtPath
-)
-$ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
-$project = $PSScriptRoot
-. "$project\Installers\Distribution.ps1"
-$work = [IO.Path]::GetFullPath((Join-Path $project '..\..\work'))
-$local = Join-Path $work 'dotnet'
-$oldPath = $env:PATH
-$priorRoot = $env:DOTNET_ROOT
-$priorHome = $env:DOTNET_CLI_HOME
-$priorNu = $env:NUGET_PACKAGES
-$priorOpt = $env:DOTNET_CLI_TELEMETRY_OPTOUT
-function Find-Compiler([string]$Path, [string]$FileName, [string]$Portable) {
-    if ($Path) { return (Resolve-Path -LiteralPath $Path).Path }
-    if (Test-Path -LiteralPath $Portable) { return $Portable }
-    $cmd = Get-Command $FileName -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($cmd) {return $cmd.Source}
-    throw "Не найден $FileName. Укажите полный путь к инструменту."
+param([switch]$Prepare,[switch]$Stage,[switch]$Clean,[string]$source=$env:LANGWINDOW_SDK,[string]$Output="",[switch]$Installers)
+$ErrorActionPreference='Stop'
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    $env:PSModulePath="$PSHOME\Modules;$env:PSModulePath"
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 }
-function Confirm-Step([string]$Name) {
-    if ($LASTEXITCODE -ne 0) {throw "$Name завершился с кодом $LASTEXITCODE"}
+if(!$env:CARGO_HOME){$env:CARGO_HOME="$env:USERPROFILE\.cargo"}
+$ProgressPreference='SilentlyContinue'
+Set-Location -LiteralPath $PSScriptRoot
+if($Clean){
+  foreach($file in 'build\main.obj','build\pch.obj','build\pch.pch','build\icon.res','dist\LangWindow.exe','dist\lang_engine.dll'){
+    if(Test-Path -LiteralPath $file -PathType Leaf){Remove-Item -LiteralPath $file}
+  }
+  exit 0
 }
-function Xml-Text([string]$value) { [Security.SecurityElement]::Escape($value) }
-
-Push-Location $project
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+if(!(Get-Command cargo.exe -ErrorAction SilentlyContinue)){$env:PATH="$env:USERPROFILE\.cargo\bin;$env:PATH"}
+$kits="C:\Program Files (x86)\Windows Kits\10"
+$sdk="$kits\bin\10.0.26100.0\x64"
+$cpp="$sdk\cppwinrt.exe"
+$build="$pwd\build"
+$dist=if($Output){[IO.Path]::GetFullPath($Output)}else{"$pwd\dist"}
+if($Installers){
+    if($Output -or $Prepare){throw 'Use -Installers on its own'}
+    $dist="$build\publish-$([guid]::NewGuid().ToString('N'))"
+    $Stage=$true
+}
+function Assert-Tool([string]$step){if($LASTEXITCODE){throw "$step failed ($LASTEXITCODE)"}}
+foreach ($folder in $build,"$build\meta","$dist\assets") {[void][IO.Directory]::CreateDirectory($folder)}
+if(!$source) {
+    $bundle="$pwd\sdk-local\WinUI-2.7.2-x64.zip"
+    if(Test-Path -LiteralPath $bundle){
+        $expected=(Get-Content -LiteralPath sdk.sha256 -Raw).Trim()
+        if((Get-FileHash -LiteralPath $bundle).Hash -ne $expected){throw 'Native SDK archive checksum mismatch'}
+        $source="$build\sdk-$($expected.Substring(0,8))"
+        if(!(Test-Path -LiteralPath "$source\.ready")){
+            [IO.Compression.ZipFile]::ExtractToDirectory($bundle,$source)
+            [IO.File]::WriteAllText("$source\.ready",$expected)
+        }
+    }else{
+        $source="$env:LOCALAPPDATA\Programs\LangWindow"
+    }
+}
+if(!(Test-Path -LiteralPath "$source\Microsoft.UI.Xaml.winmd")){throw 'Missing Windows App SDK. Supply sdk-local\WinUI-2.7.2-x64.zip or -source with the native files from v2.0.3.'}
+if($Stage -or !(Test-Path "$dist\Microsoft.UI.Xaml.dll") -or !(Test-Path "$build\app.manifest") -or !(Test-Path "$dist\LangWindow.pri")){
+  $manifest=Get-Content -LiteralPath ui\app.manifest -Raw -Encoding UTF8
+  if($manifest -match 'WebView|Chromium|libcef'){throw 'Unexpected registration'}
+  [IO.File]::WriteAllText("$build\app.manifest",$manifest)
+  $native=@(([xml]$manifest).assembly.file.name)+@('dwmcorei.dll','DwmSceneI.dll','marshal.dll','Microsoft.DirectManipulation.dll','Microsoft.Internal.FrameworkUdk.dll','Microsoft.UI.Composition.OSSupport.dll','Microsoft.UI.Xaml.Internal.dll','Microsoft.ui.xaml.resources.19h1.dll','Microsoft.ui.xaml.resources.common.dll','MRM.dll','Microsoft.UI.pri','Microsoft.UI.Xaml.Controls.pri','Microsoft.WindowsAppRuntime.pri','Microsoft.WindowsAppRuntime.Bootstrap.dll','Microsoft.Windows.ApplicationModel.Background.UniversalBGTask.dll','PushNotificationsLongRunningTask.ProxyStub.dll','RestartAgent.exe')
+  $pins=Get-Content .\distribution.json -Raw|ConvertFrom-Json
+  foreach($entry in $pins.Crt.PSObject.Properties){
+    if((Get-FileHash -LiteralPath "$source\$($entry.Name)").Hash -ne $entry.Value){throw 'CRT checksum'}
+    $native+=$entry.Name
+  }
+  foreach($file in $native){Copy-Item -LiteralPath "$source\$file" -Destination $dist -Force}
+  Copy-Item -LiteralPath "$source\Microsoft.InputStateManager.dll" -Destination $dist
+[void][IO.Directory]::CreateDirectory("$build\resources")
+Copy-Item "$source\Microsoft.*.pri" -Destination "$build\resources"
+Copy-Item -LiteralPath "$source\Microsoft.UI.Xaml" -Destination $dist -Recurse -Force
+& "$sdk\makepri.exe" createconfig /cf "$build\priconfig.xml" /dq en-US /o |Out-Null
+$pc=[xml](Get-Content "$build\priconfig.xml" -Raw)
+[void]$pc.resources.RemoveChild($pc.resources.packaging)
+$pc.Save("$build\priconfig.xml")
+& "$sdk\makepri.exe" new /pr "$build\resources" /cf "$build\priconfig.xml" /in LangWindow /of "$dist\LangWindow.pri" /o |Out-Null
+if($LASTEXITCODE){throw 'makepri'}
+  foreach($loc in Get-ChildItem $source -Directory){
+    if(Test-Path "$($loc.FullName)\Microsoft.ui.xaml.dll.mui"){
+      $to=[IO.Directory]::CreateDirectory("$dist\$($loc.Name)")
+      Copy-Item -Path "$($loc.FullName)\Microsoft.ui.xaml*.mui" -Destination $to.FullName
+    }
+  }
+  Copy-Item "$source\*.winmd" "$build\meta"
+}
+Copy-Item -LiteralPath 'LICENSE','THIRD-PARTY-NOTICES.md' -Destination $dist -Force
+$pins=Get-Content .\distribution.json -Raw|ConvertFrom-Json
+[void][IO.Directory]::CreateDirectory("$dist\licenses\rust\licenses")
+foreach($entry in $pins.Licenses.PSObject.Properties) {
+  $path="$pwd\licenses\$($entry.Name)"
+  if((Get-FileHash -LiteralPath $path).Hash -ne $entry.Value){throw "License checksum $path"}
+  Copy-Item -LiteralPath $path -Destination "$dist\licenses" -Force
+}
+$doc="$(& rustc --print sysroot)\share\doc\rust"
+Copy-Item -LiteralPath "$doc\COPYRIGHT-library.html" -Destination "$dist\licenses\rust" -Force
+Copy-Item "$doc\licenses\*.txt" -Destination "$dist\licenses\rust\licenses" -Force
+$metadata = & cargo metadata --format-version 1 --locked --offline
+if($LASTEXITCODE){
+  & cargo fetch --locked
+  Assert-Tool 'Cargo packages'
+  $metadata = & cargo metadata --format-version 1 --locked --offline
+  Assert-Tool 'Cargo metadata'
+}
+foreach ($lib in ($metadata|ConvertFrom-Json).packages){
+  if($lib.name -eq 'lang_engine'){continue}
+  $loc=[IO.Directory]::CreateDirectory("$dist\licenses\cargo\$($lib.name)-$($lib.version)")
+  $terms=Get-ChildItem -LiteralPath (Split-Path $lib.manifest_path) -File | Where-Object Name -Match 'LICENSE|COPYING'
+  if(!$terms){throw "Missing notice: $($lib.name)"}
+  foreach($item in $terms){Copy-Item -LiteralPath $item.FullName -Destination $loc.FullName -Force}
+}
+if(!(Test-Path "$build\inc\winrt\Microsoft.UI.Xaml.Controls.h")){
+$pkg='microsoft.web.webview2'
+$version='1.0.3537.50'
+$url="https://api.nuget.org/v3-flatcontainer/$pkg/$version/$pkg.$version.nupkg"
+if(!(Test-Path "$build\meta\Microsoft.Web.WebView2.Core.winmd")){
+  $zip=[IO.Compression.ZipArchive]::new([IO.MemoryStream]::new((Invoke-WebRequest $url -UseBasicParsing).Content))
+  try {
+  $entry=$zip.Entries|Where-Object Name -eq 'Microsoft.Web.WebView2.Core.winmd'|Select-Object -First 1
+  [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,"$build\meta\Microsoft.Web.WebView2.Core.winmd")
+  } finally { $zip.Dispose() }
+}
+if ((Get-FileHash "$build\meta\Microsoft.Web.WebView2.Core.winmd").Hash -ne '1057948CE96DA24934D723276ECF78871369C89ACC815F75CF67CAA61F6F43B9'){throw 'Metadata checksum'}
+& $cpp -input "$build\meta" -input "$kits\UnionMetadata\10.0.26100.0\Windows.winmd" -output "$build\inc"
+if($LASTEXITCODE){throw 'Projection'}
+}
+$vs=(& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -prerelease -products * -version "[17.0,18.0)" -property installationPath)
+if(!$vs){$vs="C:\Program Files\Microsoft Visual Studio\2022\Community"}
+Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'|Out-Null
+Copy-Item -Path "assets\*" -Destination "$dist\assets" -Force
+& "$sdk\rc.exe" /nologo /fo build\icon.res ui\icon.rc
+Assert-Tool 'icon'
+$options=@('/nologo','/std:c++20','/Ibuild\inc','/Iinclude','/EHsc','/bigobj','/MD','/utf-8','/permissive-','/Zc:__cplusplus','/DUNICODE','/D_UNICODE','/W3','/O1','/Gy','/Gw','/Fpbuild\pch.pch')
+if(!(Test-Path build\pch.pch) -or (Get-Item ui\pch.h).LastWriteTime -gt (Get-Item build\pch.pch).LastWriteTime){
+  & cl.exe @options /c /Ycpch.h ui\pch.cpp /Fobuild\pch.obj
+  Assert-Tool 'PCH'
+}
+if($Prepare){ return }
+$previousFlags=$env:CARGO_ENCODED_RUSTFLAGS
 try {
-    $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-    if (Test-Path -LiteralPath "$local\dotnet.exe") {
-        $env:PATH="$local;$oldPath"
-        $env:DOTNET_ROOT=$local
-        $env:DOTNET_CLI_HOME=Join-Path $work 'home'
-        $env:NUGET_PACKAGES=Join-Path $work 'nu'
-    }
-    $v=[version]$Version
-    if ($v.Major -gt 255 -or $v.Minor -gt 255 -or $v.Build -gt 65535) {throw 'Недопустимый номер версии MSI.'}
-    $Version = $v.ToString(3)
-    # ProductCode одинаков для одной версии в обоих каналах. UpgradeCode постоянен.
-    $id='B2BF43D1-77EA-42C5-91C0-{0:D3}{1:D3}{2:D6}' -f $v.Major,$v.Minor,$v.Build
-    $wix = Find-Compiler $WixPath 'wix.exe' "$work\wix\wix.exe"
-    if (!$IsccPath -and !(Test-Path "$work\inno\ISCC.exe")) {
-        foreach ($candidate in @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe","${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
-            if(Test-Path -LiteralPath $candidate) {$IsccPath=$candidate;break}
-        }
-    }
-    $iscc = Find-Compiler $IsccPath 'iscc.exe' "$work\inno\ISCC.exe"
-    if (!$CrtPath) {
-        $crtDirs = @(Get-Item -Path "$env:ProgramFiles\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\14.44.35112\x64\Microsoft.VC143.CRT" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending)
-        if ($crtDirs.Count) {$CrtPath=$crtDirs[0].FullName}
-    }
-    if (!$CrtPath -or !(Test-Path "$CrtPath\vcruntime140.dll")) { throw 'Укажите -CrtPath для x64 Microsoft.VC143.CRT из Visual Studio Redist.' }
-
-    $artifacts=Join-Path $project 'artifacts'
-    $dist=Join-Path $project 'dist'
-    # Отдельная временная папка исключает смешивание версий при повторной сборке.
-    $job=Join-Path $artifacts ([Guid]::NewGuid().ToString('N').Substring(0,8))
-    $publish=Join-Path $job 'pub'
-    foreach ($dir in @($dist,$job,$publish)) {New-Item -Path $dir -ItemType Directory -Force | Out-Null}
-    Write-Host "Release x64 $Version"
-    & dotnet restore LangWindow.csproj --locked-mode --verbosity quiet
-    Confirm-Step 'dotnet restore'
-    & dotnet publish LangWindow.csproj --no-restore -c Release -r win-x64 --self-contained true "-p:Version=$Version" -p:InterfaceTest=false -p:DebugType=None -p:DebugSymbols=false -o $publish -v:minimal
-    Confirm-Step 'dotnet publish'
-    if ((& $wix --version) -notmatch '^5\.0\.2(\+|$)') {throw 'Expected WiX 5.0.2'}
-    Copy-ReleaseMaterials $project $publish $CrtPath
-    $terms = Join-Path $job 'ThirdPartyTerms.rtf'
-    Write-TermsRtf "$publish\licenses" $terms
-    foreach ($file in 'LangWindow.Native.exe','LangWindow.Native.dll','LangWindow.Native.pri','App.xbf','MainWindow.xbf','coreclr.dll','hostfxr.dll','Microsoft.WinUI.dll','Microsoft.ui.xaml.dll','Microsoft.WindowsAppRuntime.dll','Assets\LangWindow.ico','vcruntime140.dll') {
-        if (!(Test-Path -LiteralPath (Join-Path $publish $file))) { throw "Отсутствует $file" }
-    }
-    $files = @(Get-ChildItem -LiteralPath $publish -Recurse -File | Sort-Object FullName)
-    $deny='(?i)(WebView|libcef|cefsharp|electron|tauri|\.(html?|js|css|ini|bak|pdb)$)'
-    if ($files.Name -match $deny) { throw "Лишние файлы в публикации $($files.Name -match $deny)" }
-    if (Select-String -Path "$publish\*.deps.json","obj\project.assets.json" -Pattern 'Microsoft\.Web\.WebView2|CefSharp|Electron|Tauri' -Quiet) {
-        throw 'Обнаружена запрещённая зависимость.'
-    }
-
-    & "$project\tests\Verify-Release.ps1" -Published $publish
-
-    # Фрагмент WiX строится только по результату этой публикации. Реестровые ключи
-    # компонентов HKCU стабильны по относительному пути, имена INI сюда не попадают.
-    $xml=New-Object System.Text.StringBuilder
-    [void]$xml.AppendLine('<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"><Fragment>')
-    $dirs=@{''='INSTALLFOLDER'}
-    $directories=@(Get-ChildItem -LiteralPath $publish -Directory -Recurse | Sort-Object FullName)
-    foreach ($dir in $directories) {
-        $relative=$dir.FullName.Substring($publish.Length+1)
-        $parent=[IO.Path]::GetDirectoryName($relative)
-        $dirId='Dir'+$dirs.Count
-        $dirs[$relative]=$dirId
-        $parentId=$dirs[$parent]
-        [void]$xml.AppendLine(('<DirectoryRef Id="{0}"><Directory Id="{1}" Name="{2}"/></DirectoryRef>' -f $parentId,$dirId,(Xml-Text $dir.Name)))
-    }
-    [void]$xml.AppendLine('<ComponentGroup Id="AppPayload">')
-    $hash=[Security.Cryptography.SHA256]::Create()
-    $index=0
-    $clean=@{}
-    foreach ($file in $files) {
-        $index++
-        $relative=$file.FullName.Substring($publish.Length+1)
-        $dirId=$dirs[[IO.Path]::GetDirectoryName($relative)]
-        $fileId=if ($relative -eq 'LangWindow.Native.exe') {'LangWindowBinary'} else {"File$index"}
-        $bytes=$hash.ComputeHash([Text.Encoding]::UTF8.GetBytes('LangWindow.x64/'+$relative.ToLowerInvariant()))
-        $component=[Guid]::new([byte[]]($bytes[0..15]))
-        [void]$xml.AppendLine(('<Component Id="C{0}" Guid="{2}" Directory="{1}">' -f $index,$dirId,$component))
-        [void]$xml.AppendLine(('<File Id="{0}" Source="{1}"/>' -f $fileId,(Xml-Text $file.FullName)))
-        [void]$xml.AppendLine(('<RegistryValue Root="HKCU" Key="Software\LangWindow\Files" Name="{0}" Value="1" Type="integer" KeyPath="yes"/>' -f (Xml-Text $relative)))
-        if (($dirId -ne 'INSTALLFOLDER') -and !$clean.ContainsKey($dirId)) {
-            [void]$xml.AppendLine(('<RemoveFolder Id="Remove{0}" On="uninstall"/>' -f $dirId))
-            $clean[$dirId]=$true
-        }
-        [void]$xml.AppendLine('</Component>')
-    }
-    $hash.Dispose()
-    [void]$xml.AppendLine('</ComponentGroup></Fragment></Wix>')
-    $harvest=Join-Path $job 'Payload.wxs'
-    [IO.File]::WriteAllText($harvest,$xml.ToString(),[Text.UTF8Encoding]::new($false))
-    $msi=Join-Path $job 'LangWindow-Setup-x64.msi'
-    $exe=Join-Path $job 'LangWindow-Setup-x64.exe'
-    & $wix build -arch x64 -d "Version=$Version" -d "Product=$id" -d "TermsRtf=$terms" -pdbtype none -intermediatefolder "$job\wix" -o $msi 'Installers\LangWindow.wxs' $harvest
-    Confirm-Step 'WiX'
-    & $iscc /Qp "/DReleaseVersion=$Version" "/DDistPath=$job" "/DMsiPath=$msi" "/DTermsRtf=$terms" 'Installers\LangWindow.iss'
-    Confirm-Step 'Inno Setup'
-    & "$project\tests\Verify-Installers.ps1" -Dist $job -Version $Version
-    foreach ($result in $msi,$exe) {
-        if ((Get-Item $result).Length -lt 1MB) {throw "Повреждён пакет $result"}
-        Copy-Item -LiteralPath $result -Destination $dist -Force
-    }
-    Get-ChildItem -LiteralPath $dist -Filter 'LangWindow-Setup-x64.*' | Select-Object Name,Length
-    Write-Host "Готово. $dist"
+  $argsRust=@()
+  if($previousFlags){$argsRust+=$previousFlags}
+  elseif($env:RUSTFLAGS){$argsRust+=($env:RUSTFLAGS -split ' ')}
+  $argsRust+="--remap-path-prefix=$env:USERPROFILE=/build"
+  $argsRust+="--remap-path-prefix=$pwd=/LangWindow"
+  $env:CARGO_ENCODED_RUSTFLAGS=$argsRust -join [char]31
+  & cargo build --offline --release --locked
+  Assert-Tool 'rust'
+}finally{$env:CARGO_ENCODED_RUSTFLAGS=$previousFlags}
+Copy-Item -LiteralPath target\release\lang_engine.dll -Destination $dist -Force
+$extra=@('target\release\lang_engine.dll.lib')
+& cl.exe @options /Yupch.h /Fobuild\main.obj ui\main.cpp "/Fe$dist\LangWindow.exe" /link /INCREMENTAL:NO /OPT:REF /OPT:ICF /MANIFEST:EMBED /MANIFESTUAC:NO /MANIFESTINPUT:build\app.manifest /SUBSYSTEM:WINDOWS build\pch.obj build\icon.res @extra windowsapp.lib user32.lib shell32.lib advapi32.lib gdi32.lib ole32.lib oleaut32.lib comdlg32.lib comctl32.lib version.lib dwmapi.lib shlwapi.lib userenv.lib ws2_32.lib ntdll.lib bcrypt.lib runtimeobject.lib
+Assert-Tool 'LangWindow'
+$prohibited='(?i)(webview2|libcef|electron|coreclr|hostfxr|clrjit|mscoree|chrome_elf)'
+if (Get-ChildItem -LiteralPath $dist -Recurse -File|Where-Object Name -match $prohibited){throw 'Unexpected runtime file'}
+foreach ($binary in Get-ChildItem -LiteralPath $dist -File|Where-Object Extension -in '.exe','.dll') {
+  $imports=& dumpbin.exe /nologo /dependents $binary.FullName
+  Assert-Tool 'imports'
+  if($imports -match "^\s+$prohibited"){throw "Unexpected runtime reference in $($binary.Name)"}
 }
-finally {
-    Pop-Location
-    $env:PATH=$oldPath
-    $env:DOTNET_ROOT=$priorRoot
-    $env:DOTNET_CLI_HOME=$priorHome
-    $env:NUGET_PACKAGES=$priorNu
-    $env:DOTNET_CLI_TELEMETRY_OPTOUT=$priorOpt
+if($Installers){
+  & "$PSScriptRoot\verify.ps1" -Output $dist
+  & "$PSScriptRoot\package.ps1" -Payload $dist
 }

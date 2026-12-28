@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Язык окон" Manufacturer="LangWindow" Version="$(var.Version)" Language="1049" Codepage="1251"
+  <Package Name="LangWindow" Manufacturer="LangWindow" Version="$(var.Version)" Language="1049" Codepage="1251"
            ProductCode="$(var.Product)" UpgradeCode="4FF5C501-B006-441D-A0DC-FE044B7C9918"
            InstallerVersion="500" Scope="perUser" Compressed="yes">
-    <SummaryInformation Description="Язык окон для Windows x64" Manufacturer="LangWindow" Codepage="1251"/>
+    <SummaryInformation Description="LangWindow for Windows x64" Manufacturer="LangWindow" Codepage="1251"/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
-    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="Уже установлена более новая версия приложения «Язык окон»."/>
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="Уже установлена более новая версия приложения LangWindow."/>
     <Icon Id="AppIcon" SourceFile="Assets\LangWindow.ico"/>
     <Property Id="ARPPRODUCTICON" Value="AppIcon"/>
     <Property Id="ARPNOMODIFY" Value="1"/>
@@ -25,7 +25,7 @@
     <Property Id="LW_EXPLICIT" Secure="yes"/>
     <Property Id="LW_PROMPT" Value="Приложение установится для текущего пользователя. Ярлык появится в меню «Пуск»."/>
     <SetProperty Id="LW_PROMPT" Value="Уже установлена версия [LW_PREVIOUS]. Будет обновлена существующая копия. Настройки сохранятся." After="AppSearch" Sequence="ui" Condition="LW_PREVIOUS"/>
-    <Launch Condition="NOT Installed OR REMOVE OR REINSTALL OR UPGRADINGPRODUCTCODE" Message="Эта версия уже установлена. Запустите «Язык окон» из меню «Пуск»."/>
+    <Launch Condition="NOT Installed OR REMOVE OR REINSTALL OR UPGRADINGPRODUCTCODE" Message="Эта версия уже установлена. Запустите LangWindow из меню «Пуск»."/>
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="UserPrograms" Name="Programs">
         <Directory Id="INSTALLFOLDER" Name="LangWindow"/>
@@ -36,14 +36,14 @@
     <Component Id="Registration" Directory="INSTALLFOLDER" Guid="DAFEC5A4-C289-472A-9DF3-5EE5453AD12B">
       <RegistryValue Root="HKCU" Key="Software\LangWindow\Installation" Name="Version" Value="[ProductVersion]" Type="string" KeyPath="yes"/>
       <RegistryValue Root="HKCU" Key="Software\LangWindow\Installation" Name="Path" Value="[INSTALLFOLDER]" Type="string"/>
-      <Shortcut Id="LaunchMenu" Name="Язык окон" Directory="ProgramMenuFolder" Icon="AppIcon" Target="[INSTALLFOLDER]LangWindow.Native.exe" WorkingDirectory="INSTALLFOLDER"/>
+      <Shortcut Id="LaunchMenu" Name="LangWindow" Directory="ProgramMenuFolder" Icon="AppIcon" Target="[INSTALLFOLDER]LangWindow.Native.exe" WorkingDirectory="INSTALLFOLDER"/>
       <RemoveFolder Id="RemoveAppDir" Directory="INSTALLFOLDER" On="uninstall"/>
     </Component>
     <Component Id="DesktopLink" Directory="INSTALLFOLDER" Guid="76F0A41B-0A52-43D6-8C18-C78278D42D47" Condition="LW_DESKTOP = 1">
       <RegistryValue Root="HKCU" Key="Software\LangWindow\Installation" Name="Desktop" Value="1" Type="string" KeyPath="yes"/>
-      <Shortcut Id="LaunchDesktop" Name="Язык окон" Directory="DesktopFolder" Icon="AppIcon" Target="[INSTALLFOLDER]LangWindow.Native.exe" WorkingDirectory="INSTALLFOLDER"/>
+      <Shortcut Id="LaunchDesktop" Name="LangWindow" Directory="DesktopFolder" Icon="AppIcon" Target="[INSTALLFOLDER]LangWindow.Native.exe" WorkingDirectory="INSTALLFOLDER"/>
     </Component>
-    <Feature Id="Application" Title="Язык окон" Level="1">
+    <Feature Id="Application" Title="LangWindow" Level="1">
       <ComponentGroupRef Id="AppPayload"/>
       <ComponentRef Id="Registration"/>
       <ComponentRef Id="DesktopLink"/>
