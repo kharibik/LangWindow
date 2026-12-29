@@ -13,7 +13,7 @@ if(!(Split-Path $inputRoot -Leaf).StartsWith('publish-') -or (Split-Path $inputR
 $job=[IO.Directory]::CreateDirectory("$pwd\build\installer-$([guid]::NewGuid().ToString('N'))").FullName
 $publish="$job\payload"
 $dest=[IO.Directory]::CreateDirectory("$pwd\dist").FullName
-$Version='3.0.0'
+$Version='3.0.1'
 $v=[version]$Version
 $id='B2BF43D1-77EA-42C5-91C0-{0:D3}{1:D3}{2:D6}' -f $v.Major,$v.Minor,$v.Build
 foreach($file in 'LangWindow.exe','lang_engine.dll','LangWindow.pri','Microsoft.UI.Xaml.dll','Microsoft.WindowsAppRuntime.dll','vcruntime140.dll','assets\LangWindow.png','assets\LangWindow.ico','LICENSE','THIRD-PARTY-NOTICES.md','licenses\rust\COPYRIGHT-library.html'){
@@ -38,6 +38,10 @@ foreach($entry in Get-ChildItem -LiteralPath $inputRoot -Force -Recurse){
 }
 Copy-Item -LiteralPath $inputRoot -Destination $publish -Recurse
 Rename-Item -LiteralPath "$publish\LangWindow.exe" -NewName 'LangWindow.Native.exe'
+# При загрузке темы WinUI ищет PRI по базовому имени исполняемого файла.
+Rename-Item -LiteralPath "$publish\LangWindow.pri" -NewName 'LangWindow.Native.pri'
+# Тест запускает именно подготовленное дерево установки с временным INI.
+& "$PSScriptRoot\verify.ps1" -Output $publish -InstalledLayout -Settings "$job\fixture.ini"
 $files=@(Get-ChildItem -LiteralPath $publish -Recurse -File|Sort-Object FullName)
 $terms="$job\ThirdPartyTerms.rtf"
 Write-TermsRtf "$publish\licenses" $terms

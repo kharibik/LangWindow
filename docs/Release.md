@@ -1,19 +1,17 @@
-## LangWindow 3.0.0 · Windows 10/11 x64
+## LangWindow 3.0.1 · Windows 10/11 x64
 
-**Русский**
+**Исправлен запуск установленной версии.** В 3.0.0 установщик менял имя EXE, а индекс ресурсов WinUI оставался под прежним именем. Из-за этого окно могло не открыться. Теперь оба файла имеют одинаковое базовое имя. Сборка проверяет запуск приложения в точной структуре установочного пакета и наличие индекса в MSI.
 
-Теперь можно выбрать язык интерфейса в **Настройки → Язык интерфейса → English / Русский / Как в системе**. Выбор применяется сразу и не меняет правила раскладки. Новый значок виден в окне приложения, трее и ярлыках.
+**Как обновиться с 2.0.3 или 3.0.0**
 
-* Интерфейс на C++/WinRT и WinUI 3, движок на Rust. Раскладка меняется при переходе в другое приложение. Переключать её вручную внутри окна можно как раньше.
-* При первом открытии можно принять или отклонить автонастройку. Она добавляет только отсутствующие правила для распознанных программ.
-* Сохранены настройки из 2.0.3. Переходы между разделами больше не сдвигают страницу по горизонтали.
+1. Если приложение запущено, выберите «Выход» в трее. Сохраните копию LangWindow.ini.
+2. Установите один пакет, EXE или MSI. Предварительно удалять предыдущую версию не нужно. Установщики не подписаны, контрольные суммы опубликованы в SHA256SUMS.txt.
+3. Откройте LangWindow через «Пуск». В разделе «Настройки → Язык интерфейса» доступны «Как в системе», «Русский» и «English».
 
-**Обновление.** Завершите предыдущую версию через значок в трее. Сохраните копию LangWindow.ini и запустите один из установщиков x64. Удалять 2.0.3 заранее не нужно. Установщики не подписаны. Суммы файлов находятся в SHA256SUMS.txt.
+Сохранились новый значок, автонастройка с приоритетом ручных правил, интерфейс на C++/WinUI 3 и движок на Rust.
 
-**English**
+**Fixed startup after installation.** The 3.0.0 installer renamed the executable without renaming its WinUI resource index. Both names now match. The build launches the staged executable and checks the resource index in the MSI.
 
-Select **Settings → Display language → English / Русский / Use system setting**. The language changes immediately without affecting keyboard layouts. This version includes new artwork, a native C++/WinUI 3 interface, a Rust engine and optional first-run setup. Existing rules take priority. Page changes no longer slide sideways.
+**Upgrading from 2.0.3 or 3.0.0.** Exit LangWindow from the tray, back up LangWindow.ini and run either installer. You can upgrade in place. The installers are unsigned. See SHA256SUMS.txt for checksums. Choose **Settings → Display language → English** or **Настройки → Язык интерфейса → English**.
 
-**Upgrading.** Exit the previous version from the tray, keep a copy of LangWindow.ini and run one x64 installer. Setup upgrades 2.0.3 in place. The installers are unsigned. Check SHA256SUMS.txt before installing.
-
-[Build instructions](https://github.com/kharibik/LangWindow/blob/v3.0.0/docs/Build.md) · [Test coverage and limitations](https://github.com/kharibik/LangWindow/blob/v3.0.0/docs/Verification.md) · [Previous C# release](https://github.com/kharibik/LangWindow/releases/tag/v2.0.3)
+[Build instructions](https://github.com/kharibik/LangWindow/blob/v3.0.1/docs/Build.md) · [Test coverage](https://github.com/kharibik/LangWindow/blob/v3.0.1/docs/Verification.md) · [Previous C# release](https://github.com/kharibik/LangWindow/releases/tag/v2.0.3)

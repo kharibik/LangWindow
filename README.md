@@ -6,6 +6,10 @@
 
 [Releases](https://github.com/kharibik/LangWindow/releases) · [C# 2.0.3](https://github.com/kharibik/LangWindow/tree/legacy/csharp)
 
+**3.0.1** · Если установленная 3.0.0 не открывается, установите [исправленную версию](https://github.com/kharibik/LangWindow/releases/latest) поверх неё.
+
+If 3.0.0 won't open after installation, [upgrade in place](https://github.com/kharibik/LangWindow/releases/latest) to 3.0.1 or later.
+
 <a id="ru"></a>
 ## Русский
 

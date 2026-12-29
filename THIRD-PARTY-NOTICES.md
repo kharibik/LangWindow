@@ -1,4 +1,4 @@
-# LangWindow 3.0.0 · Third-party notices
+# LangWindow 3.0.1 · Third-party notices
 
 [0BSD](LICENSE) covers the original LangWindow source code. Third-party components retain their own licenses. The distribution includes the following documents.
 

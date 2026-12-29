@@ -2,8 +2,8 @@
 101 RCDATA "ui\\Main.xaml"
 102 RCDATA "ui\\Row.xaml"
 1 VERSIONINFO
- FILEVERSION 3,0,0,0
- PRODUCTVERSION 3,0,0,0
+ FILEVERSION 3,0,1,0
+ PRODUCTVERSION 3,0,1,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -15,8 +15,8 @@ BEGIN
    BEGIN
      VALUE "FileDescription", "LangWindow"
      VALUE "InternalName", "LangWindow"
-     VALUE "ProductVersion", "3.0.0"
-     VALUE "FileVersion", "3.0.0.0"
+     VALUE "ProductVersion", "3.0.1"
+     VALUE "FileVersion", "3.0.1.0"
    END
  END
  BLOCK "VarFileInfo"

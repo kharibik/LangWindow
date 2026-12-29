@@ -1,6 +1,7 @@
 param(
     [string]$Settings="$env:LOCALAPPDATA\Programs\LangWindow\LangWindow.ini",
-    [string]$Output="$PSScriptRoot\dist"
+    [string]$Output="$PSScriptRoot\dist",
+    [switch]$InstalledLayout
 )
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath $PSScriptRoot
@@ -23,7 +24,11 @@ try {
     $blocked='(?i)(webview2|libcef|electron|coreclr|hostfxr|clrjit|mscoree|chrome_elf)'
     $forbidden=Get-ChildItem -LiteralPath $Output -Recurse -File|Where-Object {$_.Name -match $blocked -or $_.Extension -in '.cs','.winmd'}
     if($forbidden){throw "Unexpected file: $($forbidden.Name)"}
-    $exe="$Output\LangWindow.exe"
+    $stem=if($InstalledLayout){'LangWindow.Native'}else{'LangWindow'}
+    $exe="$Output\$stem.exe"
+    if(!(Test-Path -LiteralPath "$Output\$stem.pri" -PathType Leaf)){
+        throw "WinUI resource index is missing for $stem.exe"
+    }
     $p=Start-Process -FilePath $exe -WorkingDirectory $session -WindowStyle Hidden -ArgumentList '--self-test' -PassThru
     $seen=$false
     for ($i=0;$i -lt 160 -and !$p.HasExited;$i++){

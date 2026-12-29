@@ -32,7 +32,7 @@ jobs:
           $headers=@{Authorization="Bearer $env:GH_TOKEN"}
           $url="https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID"
           $release=Invoke-RestMethod $url -Headers $headers
-          if(!$release.draft -or $release.tag_name -ne 'v3.0.0'){throw 'Expected the v3.0.0 draft'}
+          if(!$release.draft -or $release.tag_name -ne 'v3.0.1'){throw 'Expected the v3.0.1 draft'}
           $asset=$release.assets | Where-Object name -eq 'LangWindow-Setup-x64.msi'
           if(!$asset -or $asset.digest -ne "sha256:$env:MSI_HASH"){throw 'Draft asset mismatch'}
           $headers.Accept='application/octet-stream'
@@ -53,7 +53,7 @@ jobs:
           . .\Installers\Terms.ps1
           $terms="$pwd\dist\ThirdPartyTerms.rtf"
           Write-TermsRtf "$pwd\licenses" $terms
-          & "$folder\ISCC.exe" /Q /DReleaseVersion=3.0.0 "/DDistPath=$pwd\dist" "/DMsiPath=$pwd\dist\LangWindow-Setup-x64.msi" "/DTermsRtf=$terms" 'Installers\LangWindow.iss'
+          & "$folder\ISCC.exe" /Q /DReleaseVersion=3.0.1 "/DDistPath=$pwd\dist" "/DMsiPath=$pwd\dist\LangWindow-Setup-x64.msi" "/DTermsRtf=$terms" 'Installers\LangWindow.iss'
           if($LASTEXITCODE){throw 'Inno Setup compilation failed'}
           .\tests\Verify-Installers.ps1
           Get-FileHash dist\LangWindow-Setup-x64.exe
@@ -65,7 +65,7 @@ jobs:
           $ErrorActionPreference='Stop'
           $headers=@{Authorization="Bearer $env:GH_TOKEN"}
           $release=Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID" -Headers $headers
-          if(!$release.draft -or $release.tag_name -ne 'v3.0.0'){throw 'Draft changed'}
+          if(!$release.draft -or $release.tag_name -ne 'v3.0.1'){throw 'Draft changed'}
           $url="https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID/assets?name=LangWindow-Setup-x64.exe"
           $asset=Invoke-RestMethod $url -Headers $headers -Method Post -ContentType 'application/octet-stream' -InFile dist\LangWindow-Setup-x64.exe
           Write-Host $asset.digest

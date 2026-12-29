@@ -1,4 +1,4 @@
-# Сборка LangWindow 3.0.0 в Visual Studio
+# Сборка LangWindow 3.0.1 в Visual Studio
 
 ## Инструменты
 
@@ -41,7 +41,11 @@ $env:LANGWINDOW_SDK = 'C:\Dev\LangWindowSDK'
 .\tests\Verify-Installers.ps1
 ```
 
-Сборка создаёт чистый каталог под build, тестирует его и формирует `dist\LangWindow-Setup-x64.msi` и `dist\LangWindow-Setup-x64.exe`. Устанавливаемый файл сохраняет имя LangWindow.Native.exe для совместимости с автозапуском версии 2.0.3.
+Сборка создаёт чистый каталог под build, тестирует его и формирует `dist\LangWindow-Setup-x64.msi` и `dist\LangWindow-Setup-x64.exe`. Для совместимости с автозапуском 2.0.3 программа устанавливается как LangWindow.Native.exe. В установочной папке ей соответствует индекс ресурсов LangWindow.Native.pri. Перед созданием MSI скрипт повторяет тесты с этой парой имён. Проверить установленную копию можно отдельно.
+
+```powershell
+.\verify.ps1 -Output "$env:LOCALAPPDATA\Programs\LangWindow" -InstalledLayout
+```
 
 Для отдельной сборки MSI без Inno Setup используйте
 
