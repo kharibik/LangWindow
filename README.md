@@ -2,7 +2,9 @@
 
 # LangWindow · Язык окон
 
-[Русский](#ru) · [English](#en) · [Releases](https://github.com/kharibik/LangWindow/releases) · [C# 2.0.3](https://github.com/kharibik/LangWindow/tree/legacy/csharp)
+[Русский](#ru) · [English](#en) · [Deutsch](docs/README.de.md) · [Español](docs/README.es.md) · [简体中文](docs/README.zh-CN.md)
+
+[Releases](https://github.com/kharibik/LangWindow/releases) · [C# 2.0.3](https://github.com/kharibik/LangWindow/tree/legacy/csharp)
 
 <a id="ru"></a>
 ## Русский
